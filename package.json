@@ -1,6 +1,6 @@
 {
   "name": "@marianmeres/single-tab",
-  "version": "1.0.0",
+  "version": "0.0.0",
   "description": "One working tab of a web app per browser: the most recently launched tab wins and the older ones give way. A localStorage claim, watched across tabs, exposed as a Svelte-compatible store.",
   "license": "MIT",
   "author": "Marian Meres",

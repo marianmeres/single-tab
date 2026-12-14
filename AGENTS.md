@@ -100,7 +100,9 @@ Each of these has a test. Changing one is a breaking change.
 7. **Publishing** — npm gets `dist` + `API.md` + `AGENTS.md` + `CHANGELOG.md` (`files`);
    `exports` with `types` first. `pnpm publish` runs `ci` then `build` via
    `prepublishOnly`. Releasing is a human action: `pnpm run rp` / `rpm` (patch / minor),
-   or `pnpm run release major --before-push "pnpm publish"`.
+   or `pnpm run release major --before-push "pnpm publish"`. The manifest says `0.0.0`
+   until the first release, which is the `major` form (→ 1.0.0): the release tool only
+   bumps, it never releases the version the manifest already has.
 8. **Changelog** — record every user-visible change under "Unreleased" in `CHANGELOG.md`.
 9. **Public package** — no private project, company or package names in source, docs,
    comments or tests.
@@ -110,7 +112,10 @@ Each of these has a test. Changing one is a breaking change.
 - **One browser only**: tabs coordinate through localStorage. Another browser or device
   is invisible; refusing those is a server's job.
 - **No release of a claim**: an older tab stays given way after the newer one closes,
-  also across reloads. A new launch is the way back. Deliberate: no heartbeat, no lock.
+  also across reloads. A new launch is the way back (a "Use here" button): a new
+  instance with `isLaunch: true`, or a reload after the launch time was removed from
+  sessionStorage. Deliberate: no heartbeat, no lock, and no option that lets `claim()`
+  leave `"taken-over"`.
 
 ## Before Making Changes
 

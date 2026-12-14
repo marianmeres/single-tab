@@ -99,6 +99,27 @@ The app then has to take the parameter out of the URL (`history.replaceState`). 
 URL carries it, every reload of that tab is a launch again, the reload of a tab the
 browser dropped from memory included, and that older tab would take over a newer one.
 
+### A "Use here" button
+
+A tab that gave way stays that way, also after the newer tab is closed. What brings the
+app back into it is a new launch of that tab. The simplest one is a reload with the
+stored launch time removed, because a load that finds none is a launch:
+
+```ts
+// the "Use here" button on the notice
+useHereButton.onclick = () => {
+	// the launchKey: `${key}:launched-at` unless the `launchKey` option says otherwise
+	sessionStorage.removeItem("my-app:active-tab:launched-at");
+	location.reload();
+};
+```
+
+The reloaded tab is now the newest launch: it starts `"idle"`, and once it claims, the
+tab that was working gives way.
+
+Without a reload, replace the instance: `tab.destroy()`, then a new
+`createSingleTab({ key, isLaunch: true })`, its subscribers, and `claim()`.
+
 ### Seeing it without a second tab
 
 ```ts
@@ -115,7 +136,8 @@ so the other tabs are not affected. A reload brings it back.
   device is not seen. If a second session elsewhere must be refused too, the server has
   to do it.
 - **An older tab stays given way** even after the newer one is closed, including on a
-  reload: the claim of the newer launch stays in the key. A new launch is the way back.
+  reload: the claim of the newer launch stays in the key. A new launch is the way back:
+  see [A "Use here" button](#a-use-here-button).
 
 ## API
 

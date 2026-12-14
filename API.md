@@ -265,6 +265,11 @@ That is what keeps an older tab from coming back: mobile browsers drop backgroun
 from memory and reload them when the user switches to one. Such a reload keeps the old
 launch time, finds the newer claim, and starts `"taken-over"`.
 
+The way back for a tab that gave way is therefore a new launch of it, which is what a
+"Use here" button does: a new instance with `isLaunch: true`, or a reload after the
+stored launch time was removed from sessionStorage (a load that finds none is a launch).
+No option lets `claim()` leave `"taken-over"`.
+
 A tab with a `launchedAt` of `0` (unknown, e.g. a claim written by something else) is
 older than any launch.
 

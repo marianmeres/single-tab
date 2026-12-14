@@ -292,6 +292,29 @@ describe("the newest launch wins", () => {
 		assert.equal(again.api.claim().status, "active");
 	});
 
+	test("the way back: a tab that gave way, reloaded without its launch time, is the newest", () => {
+		const b = browser();
+		const session = new MemStorage();
+		const a = b.tab("A", { session });
+		a.api.claim();
+		b.tick(1000);
+		const n = b.tab("N");
+		n.api.claim();
+		a.storageEvent();
+		assert.equal(a.api.get().status, "taken-over");
+
+		// a "Use here" button: drop the stored launch time, then reload
+		b.tick(1000);
+		session.map.delete(LAUNCH_KEY);
+		const again = b.tab("A2", { session });
+		assert.equal(again.api.launchedAt, b.now());
+		assert.equal(again.api.get().status, "idle");
+		assert.equal(again.api.claim().status, "active");
+		n.storageEvent();
+		assert.equal(n.api.get().status, "taken-over");
+		assert.equal(n.api.get().by?.tabId, "A2");
+	});
+
 	test("two tabs ready out of order: the newer launch keeps the key", () => {
 		const b = browser();
 		const older = b.tab("older");
