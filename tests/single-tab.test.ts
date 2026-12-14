@@ -366,6 +366,76 @@ describe("simulateTakeover", () => {
 	});
 });
 
+// The store holds back a write made from inside a subscriber until that subscriber
+// returns, so the instance must not decide on what the store holds.
+describe("from inside a subscriber", () => {
+	test("claim() returns the state it led to, and get() shows it at once", () => {
+		const b = browser();
+		const a = b.tab("A");
+		const seen: string[] = [];
+		let returned: SingleTabState | undefined;
+		let got: SingleTabState | undefined;
+		a.api.subscribe((s) => {
+			seen.push(s.status);
+			if (s.status === "idle") {
+				returned = a.api.claim();
+				got = a.api.get();
+			}
+		});
+		assert.equal(returned?.status, "active");
+		assert.equal(got?.status, "active");
+		assert.deepEqual(seen, ["idle", "active"]);
+		assert.equal(b.claim()?.tabId, "A");
+	});
+
+	test("claim() reports the newer launch it found in the key", () => {
+		const b = browser();
+		const older = b.tab("older");
+		b.tick(1000);
+		b.tab("newer").api.claim();
+		const seen: string[] = [];
+		let returned: SingleTabState | undefined;
+		older.api.subscribe((s) => {
+			seen.push(s.status);
+			if (s.status === "idle") returned = older.api.claim();
+		});
+		assert.equal(returned?.status, "taken-over");
+		assert.equal(returned?.via, "claim");
+		assert.deepEqual(seen, ["idle", "taken-over"]);
+	});
+
+	test("taken over stays final: a claim() right after it writes nothing", () => {
+		const b = browser();
+		const a = b.tab("A");
+		const seen: string[] = [];
+		a.api.subscribe((s) => {
+			seen.push(s.status);
+			if (s.status === "idle") {
+				a.api.simulateTakeover();
+				a.api.claim();
+			}
+		});
+		assert.deepEqual(seen, ["idle", "taken-over"]);
+		assert.equal(a.api.get().status, "taken-over");
+		assert.equal(b.claim(), null);
+	});
+});
+
+describe("the methods", () => {
+	test("are closures: they work detached from the instance", () => {
+		const b = browser();
+		const { claim, get, subscribe, simulateTakeover, destroy } = b.tab("A").api;
+		const seen: string[] = [];
+		const unsubscribe = subscribe((s) => seen.push(s.status));
+		assert.equal(claim().status, "active");
+		simulateTakeover();
+		assert.equal(get().status, "taken-over");
+		unsubscribe();
+		destroy();
+		assert.deepEqual(seen, ["idle", "active", "taken-over"]);
+	});
+});
+
 describe("outside a browser", () => {
 	test("defaults to inert stand-ins: idle, and unavailable on claim", () => {
 		const t = createSingleTab({ key: KEY });

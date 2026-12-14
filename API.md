@@ -245,6 +245,10 @@ type StorageLike = Pick<Storage, "getItem" | "setItem">;
 Subscribers get one call per change of status. `"taken-over"` is final: nothing in the
 instance leaves it, and a reload of an older launch arrives there again at creation.
 
+A method called from inside a subscriber takes effect at once: what it returns, and
+`get()`, are the new state. The subscribers are called with that state after the call in
+flight is over, because the store holds back a write made from inside a subscriber.
+
 ### Launch time
 
 "Newest" means the newest **launch**, not the newest page load. The launch time is kept

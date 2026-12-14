@@ -237,9 +237,18 @@ export function createSingleTab(options: CreateSingleTabOptions): SingleTab {
 	}
 
 	const atCreate = newerLaunch();
-	const store = createStore<SingleTabState>(
-		atCreate ? { status: "taken-over", by: atCreate, via: "create" } : IDLE,
-	);
+	// What the instance decides on, and what `get()` returns. Never read back from the
+	// store: a write made from inside a subscriber waits there until that subscriber
+	// returns, so the store may still hold the state before it.
+	let state: SingleTabState = atCreate
+		? { status: "taken-over", by: atCreate, via: "create" }
+		: IDLE;
+	const store = createStore<SingleTabState>(state);
+
+	function setState(next: SingleTabState): void {
+		state = next;
+		store.set(next);
+	}
 
 	function stopListening(): void {
 		unlisten?.();
@@ -247,16 +256,16 @@ export function createSingleTab(options: CreateSingleTabOptions): SingleTab {
 	}
 
 	function giveWay(by: TabClaim, via: TakeoverVia): void {
-		if (store.get().status === "taken-over") return;
+		if (state.status === "taken-over") return;
 		stopListening();
-		store.set({ status: "taken-over", by, via });
+		setState({ status: "taken-over", by, via });
 	}
 
 	// Any claim but this tab's, once this tab is active. A claim never comes from an
 	// older launch (`claim` gives way to a newer one instead of writing), so the claim
 	// in the key is always the one to give way to.
 	function check(): void {
-		if (store.get().status !== "active") return;
+		if (state.status !== "active") return;
 		const current = read();
 		if (current && current.tabId !== tabId) giveWay(current, "watch");
 	}
@@ -283,26 +292,26 @@ export function createSingleTab(options: CreateSingleTabOptions): SingleTab {
 	}
 
 	function claim(): SingleTabState {
-		if (destroyed || store.get().status === "taken-over") return store.get();
+		if (destroyed || state.status === "taken-over") return state;
 		const newer = newerLaunch();
 		if (newer) {
 			giveWay(newer, "claim");
-			return store.get();
+			return state;
 		}
 		try {
 			local.setItem(key, JSON.stringify({ tabId, launchedAt, at: now() }));
 		} catch {
-			if (store.get().status !== "unavailable") {
+			if (state.status !== "unavailable") {
 				stopListening();
-				store.set({ status: "unavailable", by: null, via: null });
+				setState({ status: "unavailable", by: null, via: null });
 			}
-			return store.get();
+			return state;
 		}
-		if (store.get().status !== "active") {
-			store.set({ status: "active", by: null, via: null });
+		if (state.status !== "active") {
+			setState({ status: "active", by: null, via: null });
 		}
 		listen();
-		return store.get();
+		return state;
 	}
 
 	function simulateTakeover(): void {
@@ -319,7 +328,7 @@ export function createSingleTab(options: CreateSingleTabOptions): SingleTab {
 		tabId,
 		launchedAt,
 		subscribe: store.subscribe,
-		get: store.get,
+		get: () => state,
 		claim,
 		simulateTakeover,
 		destroy,

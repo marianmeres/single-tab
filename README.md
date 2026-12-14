@@ -69,6 +69,7 @@ if (tab.get().status !== "taken-over") await startTheApp();
 	import { createSingleTab } from "@marianmeres/single-tab";
 
 	const tab = createSingleTab({ key: "my-app:active-tab" });
+	tab.claim(); // or later, once the app really works (after sign-in)
 	let { children } = $props();
 </script>
 
@@ -93,6 +94,10 @@ const tab = createSingleTab({
 	isLaunch: new URLSearchParams(initialSearch).has("launch"),
 });
 ```
+
+The app then has to take the parameter out of the URL (`history.replaceState`). While the
+URL carries it, every reload of that tab is a launch again, the reload of a tab the
+browser dropped from memory included, and that older tab would take over a newer one.
 
 ### Seeing it without a second tab
 

@@ -11,7 +11,7 @@
   `visibilitychange` events). Inert elsewhere. Developed and tested on Node LTS with
   injected fakes.
 - **Dependency**: [@marianmeres/store](https://www.npmjs.com/package/@marianmeres/store),
-  which holds the state and does the subscriptions.
+  which publishes the state to the subscribers.
 - **Registry**: npm, public. Not on JSR.
 - **Install**: `pnpm install` | **Test**: `pnpm test` | **Check all**: `pnpm run ci` |
   **Build**: `pnpm run build` | **Release**: human only
@@ -72,6 +72,10 @@ Each of these has a test. Changing one is a breaking change.
    `"unavailable"`.
 10. Subscribers get one synchronous call per change of status; the methods are closures
     without `this`.
+11. The instance decides on its own `state` variable, which `get()` returns, never on
+    what the store holds: the store queues a write made from inside a subscriber. So a
+    method called from a subscriber returns the new state at once, and `"taken-over"`
+    stays final there too.
 
 ## Critical Conventions
 
