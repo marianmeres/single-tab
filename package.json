@@ -1,0 +1,68 @@
+{
+  "name": "@marianmeres/single-tab",
+  "version": "1.0.0",
+  "description": "One working tab of a web app per browser: the most recently launched tab wins and the older ones give way. A localStorage claim, watched across tabs, exposed as a Svelte-compatible store.",
+  "license": "MIT",
+  "author": "Marian Meres",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "API.md",
+    "AGENTS.md",
+    "CHANGELOG.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marianmeres/single-tab.git"
+  },
+  "bugs": {
+    "url": "https://github.com/marianmeres/single-tab/issues"
+  },
+  "homepage": "https://github.com/marianmeres/single-tab#readme",
+  "keywords": [
+    "tab",
+    "tabs",
+    "single-tab",
+    "multiple-tabs",
+    "cross-tab",
+    "localstorage",
+    "browser",
+    "store",
+    "svelte-store"
+  ],
+  "scripts": {
+    "build": "pnpm run clean && tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "test:watch": "node --test --watch \"tests/**/*.test.ts\"",
+    "ci": "pnpm run typecheck && pnpm run lint && pnpm test",
+    "prepublishOnly": "pnpm run ci && pnpm run build",
+    "release": "npx --yes @marianmeres/release@^2.3.0 --before-bump \"pnpm run ci\"",
+    "rp": "npm whoami >/dev/null && pnpm run release -y --before-push \"pnpm publish\"",
+    "rpm": "npm whoami >/dev/null && pnpm run release minor -y --before-push \"pnpm publish\""
+  },
+  "dependencies": {
+    "@marianmeres/store": "^3.1.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.3",
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2"
+  }
+}
